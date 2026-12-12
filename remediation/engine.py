@@ -37,7 +37,7 @@ RULES = [
         "remediation": "Remove user input from template source and HTML-escape it before returning the greeting.",
         "evidence_before": 'return render_template_string("Hello " + name)',
         "evidence_after": 'return "Hello " + html.escape(name)',
-        "before": 'def greet(name: str):\n    return render_template_string("Hello " + name)\n',
+        "before": 'from flask import render_template_string\n\ndef greet(name: str):\n    return render_template_string("Hello " + name)\n',
         "after": 'import html\n\ndef greet(name: str):\n    return "Hello " + html.escape(name)\n',
         "verification": "No user-controlled template is rendered; greeting input is HTML-escaped as data.",
     },
