@@ -35,7 +35,7 @@ Generated reports: .artifacts/remediation-report.md and .artifacts/remediation-r
 | Finding | Unsafe pattern | Approved remediation |
 |---|---|---|
 | PY-PICKLE-001 | pickle.loads on caller-controlled bytes | JSON parsing with exact schema, type, and range validation |
-| PY-SSTI-001 | User input concatenated into template source | Static Jinja2 template with input passed as context data |
+| PY-SSTI-001 | User input concatenated into template source | Remove dynamic template rendering; HTML-escape input and return it as data |
 
 This is a bounded remediation engine for the bundled fixture, not an autonomous scanner or general-purpose fixer for arbitrary third-party repositories. Unknown or changed code is deliberately rejected for human review. The separate fixture preserves vulnerable source as reproducible evidence; the normal application remains remediated by default.
 
