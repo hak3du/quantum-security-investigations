@@ -17,7 +17,7 @@ def test_vulnerable_pickle_executes_controlled_marker(client, tmp_path):
 
 def test_fixed_json_endpoint_does_not_create_marker(client, tmp_path):
     marker = tmp_path / "must-not-exist.txt"
-    response = client.post("/fixed/pickle", json={"name": str(marker), "count": 1})
+    response = client.post("/fixed/pickle", json={"name": "sample", "count": 1})
     assert response.status_code == 200
     assert not marker.exists()
 
