@@ -25,7 +25,7 @@ RULES = [
         "evidence_before": "return pickle.loads(payload)",
         "evidence_after": "value = json.loads(payload)",
         "before": "import pickle\nfrom flask import render_template_string\n\ndef decode_payload(payload: bytes):\n    return pickle.loads(payload)\n",
-        "after": "import json\nfrom flask import render_template_string\n\ndef decode_payload(payload: bytes):\n    value = json.loads(payload)\n    if not isinstance(value, dict) or set(value) != {\"name\", \"count\"}:\n        raise ValueError(\"invalid payload schema\")\n    if not isinstance(value[\"name\"], str) or not 1 <= len(value[\"name\"]) <= 120:\n        raise ValueError(\"invalid name\")\n    if type(value[\"count\"]) is not int or not 0 <= value[\"count\"] <= 1000000:\n        raise ValueError(\"invalid count\")\n    return value\n",
+        "after": "import json\n\ndef decode_payload(payload: bytes):\n    value = json.loads(payload)\n    if not isinstance(value, dict) or set(value) != {\"name\", \"count\"}:\n        raise ValueError(\"invalid payload schema\")\n    if not isinstance(value[\"name\"], str) or not 1 <= len(value[\"name\"]) <= 120:\n        raise ValueError(\"invalid name\")\n    if type(value[\"count\"]) is not int or not 0 <= value[\"count\"] <= 1000000:\n        raise ValueError(\"invalid count\")\n    return value\n",
         "verification": "No pickle import or pickle.loads sink remains; JSON schema and primitive types are constrained.",
     },
     {
@@ -37,7 +37,7 @@ RULES = [
         "remediation": "Remove user input from template source and HTML-escape it before returning the greeting.",
         "evidence_before": 'return render_template_string("Hello " + name)',
         "evidence_after": 'return "Hello " + html.escape(name)',
-        "before": 'from flask import render_template_string\n\ndef greet(name: str):\n    return render_template_string("Hello " + name)\n',
+        "before": 'def greet(name: str):\n    return render_template_string("Hello " + name)\n',
         "after": 'import html\n\ndef greet(name: str):\n    return "Hello " + html.escape(name)\n',
         "verification": "No user-controlled template is rendered; greeting input is HTML-escaped as data.",
     },
