@@ -1,41 +1,58 @@
 # Quantum Security Investigations
 
-A compact, evidence-led security research repository. It contains two local-only Python vulnerability demonstrations and two static CVE patch analyses.
+An evidence-led security research portfolio focused on vulnerability root-cause analysis, safe reproduction, remediation, and independent verification.
 
-## Scope
+**Start here:** [Investigation index](investigations/README.md). It identifies the exact vulnerable operations, explains why they are unsafe, shows the remediation pattern, and links to the controlled tests and full reports.
 
-1. Python `pickle` deserialization: controlled marker-file proof and JSON-based remediation.
-2. Jinja2 server-side template injection: arithmetic-only proof and safe context rendering.
-3. Langflow CVE-2026-93674: version, root-cause and patch analysis; no remote exploit implementation.
-4. AWS Bedrock AgentCore CVE-2026-12530 and CVE-2026-16796: static command-construction and patch analysis; no live command execution.
+## What a reviewer can inspect
 
-## Run the local demonstrations
+| Investigation | Exact weakness | Remediation demonstrated |
+|---|---|---|
+| Python pickle deserialization | `pickle.loads(raw)` on caller-controlled serialized bytes | Replace executable object deserialization with constrained JSON data and schema validation |
+| Jinja2 SSTI | User input concatenated into `render_template_string` template source | Keep template source static; pass untrusted input as context data |
+| Langflow CVE-2026-93674 | Static source/advisory investigation | Patch analysis pending authoritative source cross-check |
+| AWS Bedrock AgentCore CVE-2026-12530 / CVE-2026-16796 | Static command-construction and validation analysis | Patch analysis pending authoritative source cross-check |
 
-Use an isolated local environment. The Flask app binds to loopback by default.
+## Reproduce the local demonstrations
+
+Use an isolated local environment. The deliberately vulnerable Flask application binds to loopback by default.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
-pytest -q -p no:cacheprovider
+python -m pytest -v
 python run.py
 ```
 
-Open `http://127.0.0.1:5000`. Do not expose this intentionally vulnerable lab to a network.
+Open `http://127.0.0.1:5000`. **Never expose the intentionally vulnerable lab to an untrusted network.**
 
-## Safety boundaries
+## Automated verification and evidence
 
-- Demonstrations are local and owner-controlled.
-- The pickle proof writes only a harmless marker in a temporary directory.
-- The SSTI proof evaluates only `7 * 7`.
-- CVE investigations are documentation and patch-analysis exercises, not weaponized exploit code.
+The GitHub Actions workflow at `.github/workflows/investigation-verification.yml` is configured to run on pushes to `main`, pull requests targeting `main`, and manual dispatch.
+
+Each run executes the tests and attempts to publish:
+- verbose pytest output;
+- JUnit XML results;
+- a JSON manifest recording the commit, run, runtime and SHA-256 hashes of evidence files;
+- a downloadable evidence artifact retained for 90 days.
+
+Reviewers can inspect workflow status and run artefacts in the repository's **Actions** tab. A workflow configuration is not itself proof of a successful run: use the recorded run result and artefacts as the evidence.
+
+## Safety and research boundaries
+
+- The pickle proof creates only a controlled marker inside pytest's temporary directory.
+- The SSTI proof uses only the harmless arithmetic expression `{{7*7}}`.
+- CVE investigations are static research worksheets, not weaponized exploit code.
 - No credential access, data exfiltration, persistence, scanning, or third-party targeting is included.
+- The vulnerable routes are intentionally unsafe and must remain isolated.
+- A passing test proves only the behaviour that the test exercises.
+- Static analysis must not be described as a reproduced vulnerability.
+- Vendor-specific CVE claims remain subject to verification against the exact advisory and patch.
 
-## Evidence standard
+## Current status
 
-Each investigation should state the vulnerable sink, trust boundary, impact, remediation, and verification. Distinguish reproduced behaviour from static analysis and vendor-confirmed facts. Do not claim a CVE was reproduced unless the exact affected version and controlled reproduction are documented.
+The repository contains the initial local lab, two controlled vulnerability demonstrations, two remediation examples, tests, and static CVE research worksheets. Automated GitHub verification and evidence capture have now been added to the default branch. The workflow's first run must complete successfully before its automation can be described as operationally verified.
 
-## Current validation status
-
-The local lab scaffold is provided for review. Run the tests in your own environment before treating the demonstrations as validated. The CVE write-ups require source/advisory cross-checking before publication.
+See the [investigation index](investigations/README.md) for the technical case studies.
