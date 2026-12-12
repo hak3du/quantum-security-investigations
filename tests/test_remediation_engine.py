@@ -36,3 +36,21 @@ def test_fixture_is_intentionally_vulnerable_training_source():
     source = FIXTURE.read_text(encoding="utf-8")
     assert "pickle.loads" in source
     assert '"Hello " + name' in source
+
+
+def test_remediated_target_behaves_safely_at_runtime(tmp_path):
+    import importlib.util
+    import json
+
+    target = tmp_path / "runtime_target.py"
+    apply_remediations(target, tmp_path / "report.json")
+    spec = importlib.util.spec_from_file_location("remediated_training_target", target)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert module.decode_payload(json.dumps({"name": "sample", "count": 3}).encode()) == {
+        "name": "sample", "count": 3
+    }
+    with pytest.raises(ValueError):
+        module.decode_payload(json.dumps({"name": "sample", "count": True}).encode())
+    assert module.greet("{{7*7}}") == "Hello {{7*7}}"
