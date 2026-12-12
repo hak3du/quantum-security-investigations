@@ -56,7 +56,9 @@ def apply_remediations(target, report_path):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(FIXTURE, target)
     original = target.read_bytes()
-    source = original.decode("utf-8")
+    # Normalize checkout line endings before exact matching (Windows may use CRLF).
+    original_source = original.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    source = original_source
     findings = []
     for rule in RULES:
         old_count = source.count(rule["before"])
@@ -75,7 +77,7 @@ def apply_remediations(target, report_path):
             "id": rule["id"], "title": rule["title"], "status": status,
             "cwe": rule["cwe"], "severity": rule["severity"],
             "source_fixture": "targets/vulnerable_service.py",
-            "vulnerable_line": line_numbers(source if status == "already_remediated" else original.decode("utf-8"), rule["evidence_before"]),
+            "vulnerable_line": line_numbers(source if status == "already_remediated" else original_source, rule["evidence_before"]),
             "remediated_line": line_numbers(source, rule["evidence_after"]) if status == "already_remediated" else [],
             "root_cause": rule["root_cause"], "remediation": rule["remediation"],
             "verification": rule["verification"],
