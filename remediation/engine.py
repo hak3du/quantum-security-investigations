@@ -34,12 +34,12 @@ RULES = [
         "cwe": "CWE-1336",
         "severity": "High",
         "root_cause": "Untrusted input is concatenated into the Jinja2 template program before rendering, so attacker-controlled text is parsed as template syntax.",
-        "remediation": "Keep template source constant and pass the untrusted value through a named template context variable.",
+        "remediation": "Remove user input from template source and HTML-escape it before returning the greeting.",
         "evidence_before": 'return render_template_string("Hello " + name)',
-        "evidence_after": 'return render_template_string("Hello {{ name }}", name=name)',
+        "evidence_after": 'return "Hello " + html.escape(name)',
         "before": 'def greet(name: str):\n    return render_template_string("Hello " + name)\n',
-        "after": 'def greet(name: str):\n    return render_template_string("Hello {{ name }}", name=name)\n',
-        "verification": "Template source is constant; user input is supplied as context data.",
+        "after": 'import html\n\ndef greet(name: str):\n    return "Hello " + html.escape(name)\n',
+        "verification": "No user-controlled template is rendered; greeting input is HTML-escaped as data.",
     },
 ]
 
