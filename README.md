@@ -1,46 +1,51 @@
 # Quantum Security Investigations
 
-An evidence-led security research portfolio focused on vulnerability root-cause analysis, safe reproduction, remediation, and independent verification.
+An evidence-led security engineering portfolio demonstrating vulnerability analysis, controlled reproduction, deterministic remediation, and regression verification.
 
 ## Clone and run
 
-The default application is remediated. Vulnerable demonstration routes are disabled unless explicitly enabled inside an isolated test process.
+The clone-and-run bootstrap creates an isolated Python environment, installs dependencies, applies reviewed remediation rules to a separate training target, verifies the result, runs the complete test suite, and starts the safe application only when every check passes.
 
 Windows PowerShell:
-```powershell
-git clone https://github.com/hak3du/quantum-security-investigations.git
-cd quantum-security-investigations
-.\bootstrap.ps1
-```
+    git clone https://github.com/hak3du/quantum-security-investigations.git
+    cd quantum-security-investigations
+    .\bootstrap.ps1
 
 macOS / Linux:
-```bash
-git clone https://github.com/hak3du/quantum-security-investigations.git
-cd quantum-security-investigations
-bash bootstrap.sh
-```
+    git clone https://github.com/hak3du/quantum-security-investigations.git
+    cd quantum-security-investigations
+    bash bootstrap.sh
 
-The bootstrap creates a virtual environment, installs dependencies, runs the verification suite, and starts the application only if tests pass. Python 3.10+ and Git are required; internet access is needed for initial dependency installation.
+Python 3.10+ and Git are required. Internet access is needed for initial dependency installation. Open http://127.0.0.1:5000 after the tests pass.
 
-Open http://127.0.0.1:5000. The default mode exposes only remediated routes.
+## What is automated
 
-## Remediation applied by default
+1. The engine provisions a separate copy of the intentionally vulnerable training target under .artifacts/.
+2. It matches exact, reviewed source blocks for the supported pickle-deserialization and Jinja2 SSTI findings.
+3. It applies deterministic patches, retains a .bak copy, checks Python syntax, and verifies postconditions.
+4. It refuses to proceed if source blocks are missing, duplicated, or modified. It does not guess or rewrite unfamiliar code.
+5. It emits JSON and Markdown reports containing finding IDs, patch status, before/after SHA-256 hashes, and verification results.
+6. Tests check patch behaviour, idempotence, report generation, and fail-closed behaviour. The application starts only if remediation and tests pass.
 
-| Finding | Vulnerable operation | Default remediation |
+Generated reports: .artifacts/remediation-report.md and .artifacts/remediation-report.json.
+
+## Supported remediation rules
+
+| Finding | Unsafe pattern | Approved remediation |
 |---|---|---|
-| Python pickle deserialization | pickle.loads on caller-controlled bytes | JSON-only input with strict schema, type, range and size validation |
-| Jinja2 SSTI | User input concatenated into template source | Static template source; input passed as context data |
-| Langflow CVE-2026-93674 | Static research worksheet | Vendor patch verification pending |
-| AWS Bedrock AgentCore CVEs | Static command-construction and validation analysis | Exact patch verification pending |
+| PY-PICKLE-001 | pickle.loads on caller-controlled bytes | JSON parsing with exact schema, type, and range validation |
+| PY-SSTI-001 | User input concatenated into template source | Static Jinja2 template with input passed as context data |
 
-The normal application does not register /vuln/pickle or /vuln/ssti. It exposes /fixed/pickle and /fixed/ssti. Vulnerable routes are registered only when ENABLE_VULNERABLE_LABS=1 is explicitly set. The test suite enables this flag in its isolated process; bootstrap does not enable it for the running application.
+This is a bounded remediation engine for the bundled fixture, not an autonomous scanner or general-purpose fixer for arbitrary third-party repositories. Unknown or changed code is deliberately rejected for human review. The separate fixture preserves vulnerable source as reproducible evidence; the normal application remains remediated by default.
 
-Never enable vulnerable-lab mode on a network-accessible system. This is a research application, not a production service.
+## Application safety
 
-## Automated verification and evidence
+The default application exposes /fixed/pickle and /fixed/ssti. Vulnerable routes are registered only when ENABLE_VULNERABLE_LABS=1 is explicitly set. The test suite enables this flag in its isolated process. Never enable vulnerable-lab mode on a network-accessible system. This research application is not a production service.
 
-GitHub Actions runs tests on pushes to main and pull requests targeting main. Each run attempts to publish verbose pytest output, JUnit XML, a JSON SHA-256 evidence manifest, and a downloadable evidence artifact. Inspect the Actions run and artefacts; workflow configuration alone is not proof of a successful run.
+## CI evidence
 
-A passing test proves only the behaviour it exercises. Local demonstrations do not prove third-party deployments are vulnerable. Static CVE analysis is not a reproduced exploit; vendor claims require exact advisory and patch evidence.
+GitHub Actions runs the remediation engine and tests on pushes to main and pull requests. Each run attempts to publish the remediation report, pytest output, JUnit XML, a SHA-256 evidence manifest, and a downloadable artifact. A configured workflow is not proof of a successful run; inspect the actual Actions result and artifact.
 
-See investigations/README.md for the technical case studies.
+A passing test proves only the behaviour it exercises. Local demonstrations do not prove third-party deployments are vulnerable. Static CVE analysis is not a reproduced exploit; vendor patch claims require exact advisory and patch evidence.
+
+See investigations/README.md for the investigation index.
