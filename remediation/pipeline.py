@@ -1,28 +1,36 @@
-"""Run remediation, regression tests, and produce a single audit report."""
+"""Run remediation, regression tests, and produce an audit report + integrity manifest."""
 import argparse
 import hashlib
 import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
+from remediation.branding import print_banner, print_safety_notice
 from remediation.engine import ROOT, apply_remediations
+
 
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
+
 def main():
+    print_banner()
     parser = argparse.ArgumentParser(description="End-to-end remediation and verification pipeline.")
     parser.add_argument("--target", type=Path, default=ROOT / ".artifacts" / "remediation-target.py")
     parser.add_argument("--report", type=Path, default=ROOT / ".artifacts" / "remediation-report.json")
     parser.add_argument("--junit", type=Path, default=ROOT / ".artifacts" / "junit.xml")
     parser.add_argument("--log", type=Path, default=ROOT / ".artifacts" / "pytest-run.txt")
+    parser.add_argument("--manifest", type=Path, default=ROOT / ".artifacts" / "integrity-manifest.json")
     args = parser.parse_args()
+
     report_path = args.report if args.report.is_absolute() else ROOT / args.report
     junit_path = args.junit if args.junit.is_absolute() else ROOT / args.junit
     log_path = args.log if args.log.is_absolute() else ROOT / args.log
     target_path = args.target if args.target.is_absolute() else ROOT / args.target
+    manifest_path = args.manifest if args.manifest.is_absolute() else ROOT / args.manifest
 
     result = apply_remediations(target_path, report_path)
     junit_path.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +59,7 @@ def main():
         "remediated_and_verified" if completed.returncode == 0
         else "remediated_but_regression_tests_failed"
     )
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
     markdown_path = report_path.with_suffix(".md")
@@ -62,10 +71,44 @@ def main():
     markdown += f"- Test log SHA-256: {result['regression_tests']['log_sha256']}\n"
     markdown_path.write_text(markdown, encoding="utf-8")
 
+    manifest_files = []
+    for label, path in (
+        ("remediated_target", target_path),
+        ("remediation_report_json", report_path),
+        ("remediation_report_markdown", markdown_path),
+        ("pytest_log", log_path),
+        ("junit_xml", junit_path),
+    ):
+        if path.is_file():
+            manifest_files.append({
+                "artifact": label,
+                "path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+                "size_bytes": path.stat().st_size,
+                "sha256": sha256(path),
+            })
+
+    manifest = {
+        "schema_version": "1.0",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "algorithm": "SHA-256",
+        "assurance": "integrity_recorded_not_cleanliness_verified",
+        "malware_scan": {
+            "status": "not_performed",
+            "notice": "Hashes identify artifact content; they do not establish that software is malware-free or trustworthy.",
+        },
+        "artifacts": manifest_files,
+    }
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
     print(output, end="")
     print(f"\nPipeline result: {result['overall_status']}")
     print(f"Recruiter report: {markdown_path}")
+    print(f"Integrity manifest: {manifest_path}")
+    print(f"Manifest SHA-256: {sha256(manifest_path)}")
+    print_safety_notice()
     return completed.returncode
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
