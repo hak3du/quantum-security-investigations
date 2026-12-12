@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: investigation-verification-\${{ github.workflow }}-\${{ github.ref }}
+  group: investigation-verification-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -77,7 +77,7 @@ jobs:
             echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "- Python: $(python --version 2>&1)"
             echo
-            if [ "\${{ job.status }}" = "success" ]; then
+            if [ "${{ job.status }}" = "success" ]; then
               echo "**Result: verification passed.** See the attached evidence bundle."
             else
               echo "**Result: verification failed.** Inspect the test log and JUnit report in the evidence bundle."
@@ -87,7 +87,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: investigation-evidence-\${{ github.run_number }}
+          name: investigation-evidence-${{ github.run_number }}
           path: evidence/ci/
           if-no-files-found: warn
           retention-days: 90
