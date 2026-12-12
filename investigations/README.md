@@ -54,16 +54,24 @@ Static patch-analysis worksheet. Vendor-specific implementation claims must be s
 
 Read the [AgentCore investigation](04-agentcore-cves.md).
 
-## Clone-and-run automation
+## Clone-and-run remediation pipeline
 
 Windows PowerShell: run .\bootstrap.ps1 after cloning.
 macOS/Linux: run bash bootstrap.sh after cloning.
 
-The scripts create a virtual environment, install dependencies, execute tests, and start the remediated application only if verification passes. They never enable vulnerable routes for normal startup.
+Both scripts call the same Python pipeline: remediation, regression tests, report generation, then safe application startup. Vulnerable routes are never enabled in the normal application process.
+
+The bounded remediation engine operates on a separate copy of targets/vulnerable_service.py. It supports two reviewed transformations:
+- PY-PICKLE-001 (CWE-502): replace pickle object deserialization with JSON parsing and strict schema/type/range validation.
+- PY-SSTI-001 (CWE-1336): replace dynamic template-source concatenation with a static template and context variable.
+
+The engine is exact-match and fail-closed. It retains a backup, checks syntax and postconditions, and refuses unknown, duplicated, or modified source blocks. It does not claim to fix arbitrary repositories.
+
+The unified report includes severity, CWE, root cause, vulnerable and remediated source-line references, patch rationale, before/after SHA-256 hashes, regression status, JUnit location, and test-log hash. Local outputs are written under .artifacts/.
 
 ## Automated verification
 
-GitHub Actions runs the controlled test suite on pushes to main and pull requests targeting main. Each run is intended to publish verbose test output, JUnit XML, a JSON evidence manifest with commit/run metadata and SHA-256 hashes, and a downloadable evidence artifact. Inspect the Actions tab for actual run results.
+GitHub Actions runs the same remediation and regression pipeline on pushes to main and pull requests targeting main. Each run is intended to publish the report, verbose test output, JUnit XML, a JSON evidence manifest with commit/run metadata and SHA-256 hashes, and a downloadable evidence artifact. Inspect the Actions tab for actual run results.
 
 ## Evidence and claim discipline
 
