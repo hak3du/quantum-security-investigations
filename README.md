@@ -17,8 +17,7 @@ macOS / Linux:
 ```bash
 git clone https://github.com/hak3du/quantum-security-investigations.git
 cd quantum-security-investigations
-chmod +x bootstrap.sh
-./bootstrap.sh
+bash bootstrap.sh
 ```
 
 The bootstrap creates a virtual environment, installs dependencies, runs the verification suite, and starts the application only if tests pass. Python 3.10+ and Git are required; internet access is needed for initial dependency installation.
