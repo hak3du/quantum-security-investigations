@@ -62,7 +62,7 @@ jobs:
               "platform": platform.platform(),
               "artifacts": files,
           }
-          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           PY
       - name: Publish recruiter-readable run summary
         if: always()
