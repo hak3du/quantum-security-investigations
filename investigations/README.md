@@ -1,12 +1,12 @@
 # Security investigation index
 
-This repository is an evidence-led security research portfolio. Each investigation is designed to let a reviewer move from the vulnerable operation to the security consequence, the remediation, and the verification evidence without relying on a live explanation from the author.
+This repository contains two controlled vulnerability demonstrations and their remediations. The application is **remediated by default**: the vulnerable routes are not registered during normal startup. The isolated pytest suite explicitly enables them to reproduce the documented behaviour.
 
 ## Investigation 01 — Python pickle deserialization
 
 **Weakness:** CWE-502, deserialization of untrusted data.
 
-**Exact vulnerable operation:** in `app.py`, route `POST /vuln/pickle`, the application decodes caller-supplied Base64 and passes the resulting bytes to:
+**Exact vulnerable operation:** in app.py, route POST /vuln/pickle, caller-controlled Base64 data is passed to:
 
 ```python
 value = pickle.loads(raw)
@@ -14,9 +14,9 @@ value = pickle.loads(raw)
 
 **Why it is vulnerable:** pickle is an object reconstruction protocol. Loading attacker-controlled pickle data can invoke callables encoded in the serialized stream, with the privileges of the application process.
 
-**Remediation:** do not deserialize untrusted pickle data. Use a data-only interchange format such as JSON and validate its schema, field types, ranges, and size. The companion route `POST /fixed/pickle` demonstrates the JSON alternative.
+**Remediation applied by default:** the normal application does not register /vuln/pickle. Its /fixed/pickle route accepts only a JSON object with an exact schema, bounded name length, integer count (excluding bool), and an allowed numeric range. Request size is capped.
 
-**Controlled proof:** `tests/test_pickle.py` uses a deliberately constrained marker-file side effect under pytest's temporary directory. It is not a general-purpose payload and does not access the network, credentials, or arbitrary host paths.
+**Controlled proof:** tests/test_pickle.py uses a constrained marker-file side effect under pytest's temporary directory. It is not a general-purpose payload and does not access the network, credentials, or arbitrary host paths.
 
 Read the full [pickle investigation](01-pickle-deserialization.md).
 
@@ -24,21 +24,21 @@ Read the full [pickle investigation](01-pickle-deserialization.md).
 
 **Weakness:** CWE-1336, improper neutralization of special elements used in a template engine.
 
-**Exact vulnerable operation:** in `app.py`, route `GET /vuln/ssti`, untrusted query data is concatenated into template source:
+**Exact vulnerable operation:** in app.py, route GET /vuln/ssti, untrusted query data is concatenated into template source:
 
 ```python
 return render_template_string("Hello " + name)
 ```
 
-**Why it is vulnerable:** the application treats user-controlled text as Jinja2 template instructions rather than data. The harmless proof expression `{{7*7}}` is evaluated by the template engine.
+**Why it is vulnerable:** the application treats user-controlled text as Jinja2 template instructions rather than data. The harmless proof expression {{7*7}} is evaluated by the template engine.
 
-**Remediation:** keep the template source constant and pass user input as a context variable:
+**Remediation applied by default:** the normal application does not register /vuln/ssti. Its /fixed/ssti route uses constant template source and passes the name as a context value:
 
 ```python
 return render_template_string("Hello {{ name }}", name=name)
 ```
 
-**Controlled proof:** the tests compare arithmetic evaluation on the vulnerable route with literal rendering on the fixed route. No filesystem or command execution is demonstrated.
+**Controlled proof:** tests compare arithmetic evaluation on the explicitly enabled vulnerable route with literal rendering on the remediated route. No filesystem or command execution is demonstrated.
 
 Read the full [SSTI investigation](02-jinja2-ssti.md).
 
@@ -54,21 +54,21 @@ Static patch-analysis worksheet. Vendor-specific implementation claims must be s
 
 Read the [AgentCore investigation](04-agentcore-cves.md).
 
+## Clone-and-run automation
+
+Windows PowerShell: run .\bootstrap.ps1 after cloning.
+macOS/Linux: run bash bootstrap.sh after cloning.
+
+The scripts create a virtual environment, install dependencies, execute tests, and start the remediated application only if verification passes. They never enable vulnerable routes for normal startup.
+
 ## Automated verification
 
-GitHub Actions runs the controlled test suite on pushes to `main` and pull requests targeting `main`. Each run is intended to publish:
-
-- verbose test output;
-- a JUnit XML test report;
-- a JSON evidence manifest with commit/run metadata and SHA-256 hashes;
-- a downloadable evidence artifact.
-
-See the [Investigation verification workflow](../.github/workflows/investigation-verification.yml) and the repository's **Actions** tab for run status and evidence.
+GitHub Actions runs the controlled test suite on pushes to main and pull requests targeting main. Each run is intended to publish verbose test output, JUnit XML, a JSON evidence manifest with commit/run metadata and SHA-256 hashes, and a downloadable evidence artifact. Inspect the Actions tab for actual run results.
 
 ## Evidence and claim discipline
 
 - A passing test proves only the behaviour exercised by that test.
 - Local lab demonstrations are not evidence that a third-party deployment is vulnerable.
 - Static CVE analysis is not a reproduced exploit.
-- AI-generated analysis, if added later, must be labelled as interpretation and linked to underlying source evidence.
-- The deliberately vulnerable routes are for isolated local research only and must never be exposed to untrusted networks.
+- Vendor-specific CVE claims require the exact advisory or patch.
+- Vulnerable routes are intentionally unsafe, opt-in, and for isolated local research only.
