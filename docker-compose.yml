@@ -1,0 +1,20 @@
+services:
+  lab:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      LAB_BIND_HOST: "0.0.0.0"
+      LAB_MARKER_DIR: "/tmp/lab-markers"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - isolated
+networks:
+  isolated:
+    internal: true
