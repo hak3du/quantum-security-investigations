@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-labelledby="title desc">
+  <title id="title">Tony Quantum Security Investigations mark</title>
+  <desc id="desc">Geometric shield with a central quantum lattice motif.</desc>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be7ff"/>
+      <stop offset="0.52" stop-color="#766cff"/>
+      <stop offset="1" stop-color="#d6b7ff"/>
+    </linearGradient>
+  </defs>
+  <path d="M210 24 354 78v111c0 98-57 158-144 207C123 347 66 287 66 189V78z" fill="#0b1020" stroke="url(#metal)" stroke-width="9"/>
+  <path d="M210 66 316 106v82c0 72-39 119-106 160-67-41-106-88-106-160v-82z" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="3"/>
+  <g fill="none" stroke="url(#metal)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M139 153h142M210 153v150M139 153l71 75 71-75M139 303l71-75 71 75"/>
+    <circle cx="139" cy="153" r="11" fill="#9be7ff"/>
+    <circle cx="281" cy="153" r="11" fill="#d6b7ff"/>
+    <circle cx="210" cy="228" r="13" fill="#766cff"/>
+    <circle cx="139" cy="303" r="11" fill="#9be7ff"/>
+    <circle cx="281" cy="303" r="11" fill="#d6b7ff"/>
+  </g>
+  <path d="M163 344h94" stroke="#ffffff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+</svg>
