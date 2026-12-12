@@ -22,47 +22,37 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-
       - name: Run controlled investigation tests
+        env:
+          ENABLE_VULNERABLE_LABS: "1"
         run: |
           mkdir -p evidence/ci
           set -o pipefail
           python -m pytest -v --junitxml=evidence/ci/junit.xml 2>&1 | tee evidence/ci/pytest-run.txt
-
       - name: Create evidence integrity manifest
         if: always()
         run: |
           python - <<'PY'
           from hashlib import sha256
           from pathlib import Path
-          import json
-          import os
-          import platform
-          import sys
+          import json, os, platform, sys
           from datetime import datetime, timezone
-
           root = Path("evidence/ci")
           root.mkdir(parents=True, exist_ok=True)
           files = []
           for path in sorted(root.iterdir()):
               if path.is_file() and path.name != "manifest.json":
-                  files.append({
-                      "path": str(path),
-                      "sha256": sha256(path.read_bytes()).hexdigest(),
-                      "size_bytes": path.stat().st_size,
-                  })
+                  files.append({"path": str(path), "sha256": sha256(path.read_bytes()).hexdigest(), "size_bytes": path.stat().st_size})
           manifest = {
               "schema_version": "1.0",
               "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -72,21 +62,17 @@ jobs:
               "platform": platform.platform(),
               "artifacts": files,
           }
-          (root / "manifest.json").write_text(
-              json.dumps(manifest, indent=2) + "\\n",
-              encoding="utf-8",
-          )
+          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
           PY
-
       - name: Publish recruiter-readable run summary
         if: always()
         run: |
           {
             echo "## Security investigation verification"
             echo
-            echo "- Commit: `$GITHUB_SHA`"
-            echo "- Workflow run: `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID`"
-            echo "- Python: `$(python --version 2>&1)`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "- Python: $(python --version 2>&1)"
             echo
             if [ "${{ job.status }}" = "success" ]; then
               echo "**Result: verification passed.** See the attached evidence bundle."
@@ -94,7 +80,6 @@ jobs:
               echo "**Result: verification failed.** Inspect the test log and JUnit report in the evidence bundle."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Upload machine-verifiable evidence
         if: always()
         uses: actions/upload-artifact@v4
