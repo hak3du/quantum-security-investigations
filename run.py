@@ -1,4 +1,4 @@
-"""Start the deliberately vulnerable local training app."""
+"""Start the remediated-by-default local application."""
 import os
 from app import app
 
