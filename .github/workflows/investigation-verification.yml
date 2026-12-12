@@ -32,16 +32,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Apply deterministic remediations
+      - name: Apply remediations and run regression suite
         run: |
           mkdir -p evidence/ci
-          python -m remediation.engine --target .artifacts/remediation-target.py --report evidence/ci/remediation-report.json
-      - name: Run controlled investigation and remediation tests
-        env:
-          ENABLE_VULNERABLE_LABS: "1"
-        run: |
-          set -o pipefail
-          python -m pytest -v --junitxml=evidence/ci/junit.xml 2>&1 | tee evidence/ci/pytest-run.txt
+          python -m remediation.pipeline --target .artifacts/remediation-target.py --report evidence/ci/remediation-report.json --junit evidence/ci/junit.xml --log evidence/ci/pytest-run.txt
       - name: Create evidence integrity manifest
         if: always()
         run: |
