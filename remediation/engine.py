@@ -18,6 +18,12 @@ RULES = [
     {
         "id": "PY-PICKLE-001",
         "title": "Unsafe deserialization of untrusted bytes",
+        "cwe": "CWE-502",
+        "severity": "High",
+        "root_cause": "The application reconstructs Python objects from attacker-controlled bytes. Pickle deserialization can invoke object-reduction callables during loading.",
+        "remediation": "Replace object deserialization with JSON parsing and enforce an exact object schema, bounded string length, integer-only count, and permitted numeric range.",
+        "evidence_before": "return pickle.loads(payload)",
+        "evidence_after": "value = json.loads(payload)",
         "before": "import pickle\nfrom flask import render_template_string\n\ndef decode_payload(payload: bytes):\n    return pickle.loads(payload)\n",
         "after": "import json\nfrom flask import render_template_string\n\ndef decode_payload(payload: bytes):\n    value = json.loads(payload)\n    if not isinstance(value, dict) or set(value) != {\"name\", \"count\"}:\n        raise ValueError(\"invalid payload schema\")\n    if not isinstance(value[\"name\"], str) or not 1 <= len(value[\"name\"]) <= 120:\n        raise ValueError(\"invalid name\")\n    if type(value[\"count\"]) is not int or not 0 <= value[\"count\"] <= 1000000:\n        raise ValueError(\"invalid count\")\n    return value\n",
         "verification": "No pickle import or pickle.loads sink remains; JSON schema and primitive types are constrained.",
@@ -25,6 +31,12 @@ RULES = [
     {
         "id": "PY-SSTI-001",
         "title": "User input concatenated into template source",
+        "cwe": "CWE-1336",
+        "severity": "High",
+        "root_cause": "Untrusted input is concatenated into the Jinja2 template program before rendering, so attacker-controlled text is parsed as template syntax.",
+        "remediation": "Keep template source constant and pass the untrusted value through a named template context variable.",
+        "evidence_before": 'return render_template_string("Hello " + name)',
+        "evidence_after": 'return render_template_string("Hello {{ name }}", name=name)',
         "before": 'def greet(name: str):\n    return render_template_string("Hello " + name)\n',
         "after": 'def greet(name: str):\n    return render_template_string("Hello {{ name }}", name=name)\n',
         "verification": "Template source is constant; user input is supplied as context data.",
@@ -33,6 +45,9 @@ RULES = [
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+def line_numbers(source, fragment):
+    return [index for index, line in enumerate(source.splitlines(), start=1) if fragment in line]
 
 def apply_remediations(target, report_path):
     target = Path(target).resolve()
@@ -58,6 +73,11 @@ def apply_remediations(target, report_path):
             )
         findings.append({
             "id": rule["id"], "title": rule["title"], "status": status,
+            "cwe": rule["cwe"], "severity": rule["severity"],
+            "source_fixture": "targets/vulnerable_service.py",
+            "vulnerable_line": line_numbers(source if status == "already_remediated" else original.decode("utf-8"), rule["evidence_before"]),
+            "remediated_line": line_numbers(source, rule["evidence_after"]) if status == "already_remediated" else [],
+            "root_cause": rule["root_cause"], "remediation": rule["remediation"],
             "verification": rule["verification"],
         })
 
@@ -83,6 +103,8 @@ def apply_remediations(target, report_path):
             raise RuntimeError(f"Postcondition failed for {rule['id']}.")
     py_compile.compile(str(target), doraise=True)
 
+    for finding, rule in zip(findings, RULES):
+        finding["remediated_line"] = line_numbers(final_source, rule["evidence_after"])
     report = {
         "schema_version": "1.0",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -111,6 +133,11 @@ def apply_remediations(target, report_path):
         markdown.extend([
             f"### {finding['id']} — {finding['title']}",
             f"- Patch status: {finding['status']}",
+            f"- Severity / CWE: {finding['severity']} / {finding['cwe']}",
+            f"- Vulnerable source: {finding['source_fixture']}:{finding['vulnerable_line']}",
+            f"- Remediated target line: {finding['remediated_line']}",
+            f"- Root cause: {finding['root_cause']}",
+            f"- Remediation: {finding['remediation']}",
             f"- Verification: {finding['verification']}", "",
         ])
     markdown.extend([
