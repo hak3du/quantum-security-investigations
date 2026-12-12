@@ -50,3 +50,18 @@ GitHub Actions runs the unified remediation and regression pipeline on pushes to
 A passing test proves only the behaviour it exercises. Local demonstrations do not prove third-party deployments are vulnerable. Static CVE analysis is not a reproduced exploit; vendor patch claims require exact advisory and patch evidence.
 
 See investigations/README.md for the investigation index.
+
+
+## Terminal identity and integrity evidence
+
+The pipeline prints the Tony / Quantum Security Investigations terminal identity and creates
+`.artifacts/integrity-manifest.json` after remediation and regression execution. The manifest
+records SHA-256 digests and sizes for the remediated target, JSON/Markdown reports, pytest log,
+and JUnit output when present. The terminal also prints the manifest's SHA-256 digest.
+
+**Integrity is not a malware verdict.** Hashes identify exact artifact bytes and can help detect
+later changes when compared with a trusted copy. They do not establish that software is benign,
+safe, authentic, or free of malware. This project does not perform antivirus or malware scanning;
+the terminal notice states that explicitly.
+
+The geometric Tony QSI SVG mark is available at `assets/tony-qsi-mark.svg`.
