@@ -32,13 +32,21 @@ return render_template_string("Hello " + name)
 
 **Why it is vulnerable:** the application treats user-controlled text as Jinja2 template instructions rather than data. The harmless proof expression {{7*7}} is evaluated by the template engine.
 
-**Remediation applied by default:** the normal application does not register /vuln/ssti. Its /fixed/ssti route uses constant template source and passes the name as a context value:
+**Safe application route:** the normal application does not register /vuln/ssti. Its /fixed/ssti route uses constant template source and passes the name as a context value:
 
 ```python
 return render_template_string("Hello {{ name }}", name=name)
 ```
 
-**Controlled proof:** tests compare arithmetic evaluation on the explicitly enabled vulnerable route with literal rendering on the remediated route. No filesystem or command execution is demonstrated.
+**Remediation-pipeline transformation:** the separate bounded engine operates on the bundled training fixture. Its approved PY-SSTI-001 transformation removes dynamic template rendering and returns an HTML-escaped greeting:
+
+```python
+return "Hello " + html.escape(name)
+```
+
+These are two distinct safe implementations. The pipeline report describes the HTML-escaping transformation; the Flask application's /fixed/ssti route demonstrates static template source with a context variable.
+
+**Controlled proof:** tests compare arithmetic evaluation on the explicitly enabled vulnerable route with safe handling on the default route. No filesystem or command execution is demonstrated.
 
 Read the full [SSTI investigation](02-jinja2-ssti.md).
 
