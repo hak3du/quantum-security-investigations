@@ -24,3 +24,17 @@ def test_fixed_json_endpoint_does_not_create_marker(client, tmp_path):
 def test_fixed_json_rejects_unexpected_fields(client):
     response = client.post("/fixed/pickle", json={"payload": "not accepted"})
     assert response.status_code == 400
+
+def test_fixed_pickle_rejects_boolean_count(client):
+    response = client.post("/fixed/pickle", json={"name": "sample", "count": True})
+    assert response.status_code == 400
+
+
+def test_fixed_pickle_rejects_out_of_range_count(client):
+    response = client.post("/fixed/pickle", json={"name": "sample", "count": 1_000_001})
+    assert response.status_code == 400
+
+
+def test_fixed_pickle_rejects_oversized_name(client):
+    response = client.post("/fixed/pickle", json={"name": "x" * 121, "count": 1})
+    assert response.status_code == 400
